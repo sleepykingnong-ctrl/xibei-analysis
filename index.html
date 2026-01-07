@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>舆情案例分析工具 - 西贝预制菜事件</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <!-- 引入字体：Noto Serif SC (标题) 和 Noto Sans SC (正文) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',    // 主蓝色
+                        secondary: '#3b82f6',  // 辅助蓝
+                        surface: '#ffffff',    // 卡片白
+                        background: '#f8fafc', // 背景灰
+                        textMain: '#1f2937',   // 深灰文本
+                        textSub: '#4b5563',    // 次要文本
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans SC"', 'sans-serif'],
+                        serif: ['"Noto Serif SC"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; color: #1f2937; }
+        .card-shadow { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1); }
+        .phase-content { overflow: hidden; height: 0; opacity: 0; display: none; }
+        .sidebar-backdrop { background-color: rgba(31, 41, 55, 0.3); backdrop-filter: blur(2px); }
+        /* 聚焦时的光晕效果 */
+        .input-focus:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); outline: none; }
+    </style>
+</head>
+<body class="antialiased pb-32">
+
+    <!-- 顶部导航 -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-primary rounded-md flex items-center justify-center text-white font-serif font-bold text-lg">
+                    C
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-textMain leading-tight">网络舆情监测与分析</h1>
+                    <p class="text-xs text-textSub">案例专题：西贝预制菜事件</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <div class="hidden md:flex items-center gap-4 text-xs text-gray-400">
+                    <span class="flex items-center"><kbd class="bg-gray-100 px-2 py-0.5 rounded border mr-1 font-mono">Ctrl+S</kbd> 保存</span>
+                    <span class="flex items-center"><kbd class="bg-gray-100 px-2 py-0.5 rounded border mr-1 font-mono">Esc</kbd> 关闭</span>
+                </div>
+                <div id="saveStatus" class="text-sm font-medium text-gray-400 flex items-center gap-2 transition-colors">
+                    <span class="w-2 h-2 rounded-full bg-gray-300"></span> 准备就绪
+                </div>
+            </div>
+        </div>
+        <!-- 进度条 -->
+        <div class="h-0.5 bg-gray-100 w-full">
+            <div id="progressBar" class="h-full bg-primary transition-all duration-500 ease-out" style="width: 0%"></div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-6 py-8 space-y-8">
+        
+        <!-- 头部标题区 -->
+        <header class="text-center py-4">
+            <h2 class="font-serif text-3xl font-bold text-gray-900 mb-2">《网络舆情监测与分析》课程案例报告</h2>
+            <p class="text-gray-500 max-w-2xl mx-auto">请基于所选角色，运用舆情生命周期理论，对"西贝预制菜"事件进行深度研判与复盘。</p>
+        </header>
+
+        <!-- 第一部分：角色设定 -->
+        <section class="bg-surface rounded-xl card-shadow border border-gray-200 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-3 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="font-bold text-gray-700 flex items-center gap-2">
+                    <span class="bg-primary text-white text-xs px-2 py-0.5 rounded-full">Step 1</span>
+                    小组与角色设定
+                </h3>
+            </div>
+            <div class="p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+                <!-- 左侧：基础信息 -->
+                <div class="md:col-span-7 space-y-5">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wide">小组名称</label>
+                            <input type="text" id="groupName" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm input-focus transition-all" placeholder="例如：舆情先锋组">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-bold text-gray-500 uppercase tracking-wide">小组成员</label>
+                            <input type="text" id="members" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm input-focus transition-all" placeholder="姓名用逗号分隔">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase tracking-wide">扮演角色</label>
+                        <select id="role" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm input-focus bg-white transition-all cursor-pointer">
+                            <option value="" disabled selected>请点击选择分析视角...</option>
+                            <option value="netizen">网民 (关注权益/情绪宣泄)</option>
+                            <option value="xibei">西贝公关部 (品牌止损/危机应对)</option>
+                            <option value="luo">罗永浩 (事件当事人/意见领袖)</option>
+                            <option value="promoter">网络推手/营销号 (蹭热度/带节奏)</option>
+                            <option value="media">官方媒体 (客观报道/深度调查)</option>
+                            <option value="regulator">监管部门 (法规执行/定纷止争)</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- 右侧：角色提示卡 -->
+                <div class="md:col-span-5 bg-blue-50 rounded-lg border border-blue-100 p-5 flex flex-col justify-center">
+                    <div id="role-hint-container" class="opacity-50 text-center">
+                        <div class="text-4xl mb-2">🎭</div>
+                        <p class="text-sm text-blue-800 font-medium">请先选择一个角色</p>
+                        <p class="text-xs text-blue-600 mt-1">系统将根据角色提供针对性的分析建议</p>
+                    </div>
+                    <div id="role-hint-content" class="hidden">
+                        <h4 class="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                            <span class="text-xl">💡</span> 当前视角：<span id="role-title"></span>
+                        </h4>
+                        <p id="role-desc" class="text-sm text-blue-800 leading-relaxed text-justify"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 第二部分：五阶段分析 -->
+        <section class="space-y-4">
+            <div class="flex items-center justify-between px-2">
+                <h3 class="font-serif text-xl font-bold text-gray-800">舆情生命周期五阶段分析</h3>
+                <span class="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded">Step 2</span>
+            </div>
+            
+            <div id="phases-container" class="space-y-4">
+                <!-- 动态生成阶段卡片 -->
+            </div>
+        </section>
+
+        <!-- 第三部分：深度思考 -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 总体策略 -->
+            <div class="bg-surface rounded-xl card-shadow border border-gray-200 p-6 flex flex-col h-full">
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded bg-purple-100 text-purple-600 flex items-center justify-center text-xs">S3</span>
+                            总体应对策略
+                        </h3>
+                    </div>
+                    <p class="text-xs text-gray-500">跳出具体阶段，基于<span class="font-bold text-purple-600">角色立场</span>，阐述系统性的应对与反思。</p>
+                </div>
+                <textarea id="overall" class="flex-1 w-full border border-gray-300 rounded-lg p-4 text-sm input-focus transition-all resize-none min-h-[160px]" placeholder="在此输入总体策略..."></textarea>
+            </div>
+
+            <!-- 启示 -->
+            <div class="bg-surface rounded-xl card-shadow border border-gray-200 p-6 flex flex-col h-full">
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded bg-yellow-100 text-yellow-600 flex items-center justify-center text-xs">S4</span>
+                            思考与启示
+                        </h3>
+                        <button onclick="toggleTips()" class="text-xs text-blue-600 hover:text-blue-700 font-medium">查看引导问题</button>
+                    </div>
+                    <div id="tips-box" class="hidden bg-yellow-50 p-3 rounded mb-3 border border-yellow-100">
+                        <ul class="list-disc list-inside text-xs text-yellow-800 space-y-1">
+                            <li>此事对网络舆论生态治理有何启示？</li>
+                            <li>如何平衡商业利益、公众知情权与社会责任？</li>
+                        </ul>
+                    </div>
+                </div>
+                <textarea id="insight" class="flex-1 w-full border border-gray-300 rounded-lg p-4 text-sm input-focus transition-all resize-none min-h-[160px]" placeholder="在此输入您的思考与启示..."></textarea>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 底部悬浮栏 -->
+    <div class="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur border-t border-gray-200 py-4 px-6 z-30 shadow-lg">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex flex-col">
+                <span class="text-xs text-gray-500 uppercase tracking-wider font-bold">完成进度</span>
+                <span id="progressText" class="text-2xl font-serif font-bold text-primary">0%</span>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="resetData()" class="px-6 py-2.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 text-sm font-medium transition-colors">
+                    重置
+                </button>
+                <button onclick="generateReport()" class="px-8 py-2.5 rounded-lg bg-primary hover:bg-blue-700 text-white shadow-md hover:shadow-lg transform active:scale-95 transition-all text-sm font-bold flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    生成分析报告
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边栏 (知识库) -->
+    <div id="sidebar-overlay" class="fixed inset-0 sidebar-backdrop z-40 hidden opacity-0 transition-opacity duration-300" onclick="closeSidebar()"></div>
+    <div id="sidebar" class="fixed top-0 right-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 transform translate-x-full flex flex-col">
+        <!-- 侧边栏头部 -->
+        <div class="p-6 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+            <div>
+                <h3 class="font-serif font-bold text-xl text-gray-900" id="sidebar-title">资料库</h3>
+                <p class="text-xs text-gray-500 mt-1">West Bei Case Study Knowledge Base</p>
+            </div>
+            <button onclick="closeSidebar()" class="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:border-gray-300 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <!-- 侧边栏内容 -->
+        <div id="sidebar-content" class="p-8 overflow-y-auto flex-1 text-sm leading-relaxed text-gray-700 font-sans space-y-4">
+            <!-- 动态注入 -->
+        </div>
+        <!-- 侧边栏底部 -->
+        <div class="p-4 border-t border-gray-100 bg-gray-50 text-center">
+            <span class="text-xs text-gray-400 font-mono">按 ESC 键快速返回</span>
+        </div>
+    </div>
+
+    <script>
+        // === 配置数据 ===
+        const phasesData = [
+            { id: 'p1', name: '潜伏期', time: '9月10日前', 
+              desc: '相关事件的敏感信息已经出现，并开始引发网上新闻报道或社交网络个别话题。这些话题的信息通常还比较零散，访问量也比较低，社会影响力有限。',
+              ref: '【时间线】2025年9月10日之前。\n【事实】网上有零星关于西贝菜价贵、疑似预制菜的吐槽，主要集中在点评类APP和小红书，但未形成聚合效应。',
+              theory: '【理论定义】舆情发生的最初阶段，诱发舆情的因子开始萌芽。\n【应对原则】建立全天候监测机制，见微知著。在"风起于青蘋之末"时介入，抢占舆论解释权。' },
+            { id: 'p2', name: '形成期', time: '9月10日', 
+              desc: '网络上出现网民感兴趣的话题后，在社会心理等影响因素的作用下，网民对话题进行一系列的围观、跟帖评论、转发、回复和原创相关内容等行为。',
+              ref: '【时间线】9月10日。\n【事实】罗永浩发博吐槽"全是预制菜还贵"，话题迅速登上微博热搜，互动量破万，负面情绪占比高达85%。',
+              theory: '【理论定义】意见领袖（Key Opinion Leader）介入，话题关注度呈几何级数增长。\n【应对原则】迅速发布权威信息，以正视听。利用"黄金4小时"原则，阻断谣言传播链条。' },
+            { id: 'p3', name: '发展期',  time: '9月11-12日',
+              desc: '网络舆情形成后开始在广度和深度上蔓延发展。当舆情事件获得一定的关注，网民对该事件会形成初步规模的看法、态度和情绪。',
+              ref: '【时间线】9月11-12日。\n【事实】西贝强硬否认并宣称起诉；罗永浩悬赏取证。媒体跟进实地探访，实锤后厨使用料理包。',
+              theory: '【理论定义】舆情迅速扩散，各种观点激烈交锋。\n【应对原则】避免"对抗式公关"。真诚沟通比法律威胁更有效。切忌在此阶段激化矛盾，导致次生舆情。' },
+            { id: 'p4', name: '高峰期', time: '9月13-15日', 
+              desc: '在网络舆情蔓延扩大之后，越来越多的网络媒体平台的介入会吸引更多网民关注，网民参与人数不断增加，参与热情不断提高。',
+              ref: '【时间线】9月13-15日。\n【事实】舆论声量达顶峰，全网甚至出现抵制呼声。行业大佬纷纷站队。讨论上升到"知情权"和"行业标准"高度。',
+              theory: '【理论定义】舆情达到最高点，网民情绪宣泄达到极致。\n【应对原则】统一口径，抓住核心矛盾。由最高负责人出面承担责任，给出实质性解决方案（如退款、整改）。' },
+            { id: 'p5', name: '平息期', time: '9月15日后', 
+              desc: '在网络舆情关联方、管理方出面处理解决相关问题后，随着事件真相公开，相关责任人被处理，网民的诉求得到满足，对事件的关注度逐渐降低。',
+              ref: '【时间线】9月15日后。\n【事实】西贝致歉并承诺明示预制菜，事件热度逐渐消退。社会关注点转向预制菜国标制定。',
+              theory: '【理论定义】舆情热度消退，事件逐渐解决。\n【应对原则】做好善后与修复。将危机转化为改进契机，重建品牌信任。' }
+        ];
+
+        const roleHints = {
+            'netizen': { title: '网民 (消费者)', desc: '你关注权益受损（花高价吃预制菜）和情绪宣泄。你的行为包括：在社交媒体吐槽、点赞负面评论、发起抵制。核心诉求是：知情权、公平交易。' },
+            'xibei': { title: '西贝公关部', desc: '你的目标是品牌止损。面对大V的质疑和媒体的实锤，你需要制定回应策略。慎用法律威胁，多展现整改诚意。核心诉求是：维护品牌形象、恢复客流。' },
+            'luo': { title: '罗永浩 (意见领袖)', desc: '你要维持"较真"和"行业啄木鸟"的人设。通过放实锤、悬赏取证来引导话题，向企业和监管层施压。核心诉求是：流量、行业规范、个人公信力。' },
+            'promoter': { title: '网络推手 (营销号)', desc: '你唯恐天下不乱。你通过制作表情包、夸大冲突、起耸动标题来蹭热度、赚流量。可能会收钱洗地，也可能收钱抹黑。核心诉求是：流量变现。' },
+            'media': { title: '官方媒体', desc: '你要跳出情绪，挖掘真相。采访多方（企业、专家、消费者），探讨预制菜行业标准。核心诉求是：客观真相、舆论监督、社会责任。' },
+            'regulator': { title: '监管部门', desc: '你关注合法合规。调查企业是否侵犯消费者权益，是否虚假宣传。你的发声具有定调作用。核心诉求是：市场秩序、法律法规执行。' }
+        };
+
+        // === 初始化逻辑 ===
+        const container = document.getElementById('phases-container');
+        phasesData.forEach((p, i) => {
+            container.innerHTML += `
+                <div class="bg-surface rounded-xl card-shadow border border-gray-200 overflow-hidden transition-all duration-300 hover:shadow-md">
+                    <div class="p-5 flex items-center justify-between cursor-pointer bg-white hover:bg-gray-50 transition-colors" onclick="togglePhase('${p.id}')">
+                        <div class="flex items-center gap-5">
+                            <div class="w-10 h-10 rounded-lg bg-blue-50 text-primary border border-blue-100 flex items-center justify-center font-serif font-bold text-lg">${i+1}</div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-base">${p.name}</h4>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="text-xs text-gray-400 font-mono bg-gray-100 px-1.5 py-0.5 rounded">${p.time}</span>
+                                    <span class="text-xs text-gray-500 border-l border-gray-300 pl-2">${p.desc}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 transition-transform duration-300" id="icon-${p.id}">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
+                    <div id="content-${p.id}" class="phase-content bg-gray-50 border-t border-gray-100">
+                        <div class="p-6 md:p-8 space-y-6">
+                            <!-- 辅助资料按钮 -->
+                            <div class="flex gap-4">
+                                <button onclick="openSidebar('ref', ${i})" class="flex items-center gap-2 px-4 py-2 bg-white border border-blue-200 text-blue-700 rounded-lg text-xs font-bold hover:bg-blue-50 transition shadow-sm">
+                                    <span>📚</span> 查看案例事实
+                                </button>
+                                <button onclick="openSidebar('theory', ${i})" class="flex items-center gap-2 px-4 py-2 bg-white border border-teal-200 text-teal-700 rounded-lg text-xs font-bold hover:bg-teal-50 transition shadow-sm">
+                                    <span>🎓</span> 查看理论知识
+                                </button>
+                            </div>
+                            
+                            <!-- 输入区域 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wide">舆情特征分析</label>
+                                    <textarea id="${p.id}-char" class="w-full border border-gray-300 rounded-lg p-4 text-sm bg-white input-focus h-32 transition-all resize-none" placeholder="描述该阶段在事件中的具体表现，例如：声量变化、情绪分布、主要观点..."></textarea>
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wide">我的行动策略 (基于角色)</label>
+                                    <textarea id="${p.id}-strat" class="w-full border border-gray-300 rounded-lg p-4 text-sm bg-white input-focus h-32 transition-all resize-none" placeholder="作为所选角色，你在此时应采取什么具体措施？"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        // === 交互逻辑 (Anime.js) ===
+        function togglePhase(id) {
+            const content = document.getElementById(`content-${id}`);
+            const icon = document.getElementById(`icon-${id}`);
+            const isOpen = content.classList.contains('active');
+
+            if (isOpen) {
+                // 折叠
+                anime({
+                    targets: content, height: 0, opacity: 0, duration: 400, easing: 'easeOutQuart',
+                    complete: () => { content.style.display = 'none'; content.classList.remove('active'); }
+                });
+                anime({ targets: icon, rotate: '0deg', duration: 400 });
+            } else {
+                // 展开
+                content.style.display = 'block';
+                content.classList.add('active');
+                const height = content.scrollHeight + 'px';
+                anime({ targets: content, height: height, opacity: 1, duration: 400, easing: 'easeOutQuart' });
+                anime({ targets: icon, rotate: '180deg', duration: 400 });
+            }
+        }
+
+        function openSidebar(type, index) {
+            const data = phasesData[index];
+            document.getElementById('sidebar-title').innerText = type === 'ref' ? `参考资料：${data.name}` : `理论知识：${data.name}`;
+            
+            let html = type === 'ref' ? data.ref : data.theory;
+            // 格式化文本
+            html = html.replace(/【(.*?)】/g, '<span class="inline-block mt-4 mb-1 text-xs font-bold bg-gray-100 text-gray-800 px-2 py-1 rounded border border-gray-200">$1</span><br>');
+            html = html.replace(/\n/g, '<br>');
+            
+            document.getElementById('sidebar-content').innerHTML = html;
+            
+            document.getElementById('sidebar-overlay').classList.remove('hidden');
+            anime({ targets: '#sidebar-overlay', opacity: 1, duration: 300, easing: 'linear' });
+            anime({ targets: '#sidebar', translateX: '0%', duration: 400, easing: 'easeOutCubic' });
+        }
+
+        function closeSidebar() {
+            anime({ targets: '#sidebar', translateX: '100%', duration: 300, easing: 'easeInCubic' });
+            anime({ 
+                targets: '#sidebar-overlay', opacity: 0, duration: 300, easing: 'linear',
+                complete: () => document.getElementById('sidebar-overlay').classList.add('hidden')
+            });
+        }
+
+        // 角色提示切换
+        document.getElementById('role').addEventListener('change', function(e) {
+            const roleKey = e.target.value;
+            const data = roleHints[roleKey];
+            
+            const hintContainer = document.getElementById('role-hint-container');
+            const hintContent = document.getElementById('role-hint-content');
+            
+            if (data) {
+                hintContainer.classList.add('hidden');
+                hintContent.classList.remove('hidden');
+                
+                // 淡入动画
+                anime({ targets: hintContent, opacity: [0, 1], translateY: [10, 0], duration: 500, easing: 'easeOutCubic' });
+                
+                document.getElementById('role-title').innerText = data.title;
+                document.getElementById('role-desc').innerText = data.desc;
+            }
+        });
+
+        // 引导问题切换
+        function toggleTips() {
+            const tips = document.getElementById('tips-box');
+            if (tips.classList.contains('hidden')) {
+                tips.classList.remove('hidden');
+                anime({ targets: tips, opacity: [0, 1], height: ['0px', tips.scrollHeight + 'px'], duration: 300, easing: 'easeOutQuad' });
+            } else {
+                anime({ 
+                    targets: tips, opacity: 0, height: 0, duration: 300, easing: 'easeOutQuad',
+                    complete: () => tips.classList.add('hidden')
+                });
+            }
+        }
+
+        // === 数据处理 ===
+        function save() {
+            const data = {
+                groupName: document.getElementById('groupName').value,
+                members: document.getElementById('members').value,
+                role: document.getElementById('role').value,
+                overall: document.getElementById('overall').value,
+                insight: document.getElementById('insight').value,
+                phases: phasesData.map(p => ({
+                    id: p.id,
+                    char: document.getElementById(`${p.id}-char`).value,
+                    strat: document.getElementById(`${p.id}-strat`).value
+                }))
+            };
+            localStorage.setItem('xibei_v3_data', JSON.stringify(data));
+            updateStatus('已保存');
+            updateProgress(data);
+        }
+
+        function load() {
+            const saved = localStorage.getItem('xibei_v3_data');
+            if (!saved) return;
+            const data = JSON.parse(saved);
+
+            document.getElementById('groupName').value = data.groupName || '';
+            document.getElementById('members').value = data.members || '';
+            document.getElementById('role').value = data.role || '';
+            if(data.role) document.getElementById('role').dispatchEvent(new Event('change'));
+            
+            document.getElementById('overall').value = data.overall || '';
+            document.getElementById('insight').value = data.insight || '';
+
+            data.phases.forEach(p => {
+                if (document.getElementById(`${p.id}-char`)) {
+                    document.getElementById(`${p.id}-char`).value = p.char;
+                    document.getElementById(`${p.id}-strat`).value = p.strat;
+                }
+            });
+            updateProgress(data);
+        }
+
+        function updateProgress(data) {
+            let total = 3 + 2 + 10; 
+            let filled = 0;
+            if(data.groupName) filled++; if(data.members) filled++; if(data.role) filled++;
+            if(data.overall) filled++; if(data.insight) filled++;
+            data.phases.forEach(p => { if(p.char) filled++; if(p.strat) filled++; });
+            
+            const p = Math.round((filled / total) * 100);
+            document.getElementById('progressBar').style.width = `${p}%`;
+            document.getElementById('progressText').innerText = `${p}%`;
+        }
+
+        function updateStatus(msg) {
+            const el = document.getElementById('saveStatus');
+            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500"></span> ${msg}`;
+            el.classList.add('text-green-600');
+            setTimeout(() => {
+                el.innerHTML = `<span class="w-2 h-2 rounded-full bg-gray-300"></span> 准备就绪`;
+                el.classList.remove('text-green-600');
+            }, 2000);
+        }
+
+        function resetData() {
+            if(confirm('确定要清空所有数据重新开始吗？此操作无法撤销。')) {
+                localStorage.removeItem('xibei_v3_data');
+                location.reload();
+            }
+        }
+
+        // 监听
+        document.querySelectorAll('input, textarea, select').forEach(el => el.addEventListener('input', save));
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); }
+            if (e.key === 'Escape') closeSidebar();
+        });
+
+        window.onload = load;
+
+        function generateReport() {
+            save();
+            window.location.href = 'report.html';
+        }
+    </script>
+</body>
+</html>
